@@ -1,0 +1,18 @@
+name: Testes do Motopeças Display
+on:
+  push:
+    branches:
+      - refinamento/primeira-lapidação
+  pull_request:
+    branches:
+      - refinamento/primeira-lapidação
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.0'
+      - run: npm test
+      - run: npm run check
