@@ -10,7 +10,7 @@ const HOST=process.env.MOTOPECAS_HOST||'0.0.0.0';
 const PORT=Number(process.env.MOTOPECAS_PORT||4173);
 const PAGE=path.join(__dirname,'index.html');
 const BACKUP_DIR=path.join(__dirname,'backups');
-const db=DB.openDatabase();
+let db=DB.openDatabase();
 let shuttingDown=false;
 if(!Number.isInteger(PORT)||PORT<1||PORT>65535) throw new Error('MOTOPECAS_PORT inválida.');
 
@@ -51,6 +51,13 @@ function validateBackup(file) {
     test.prepare('SELECT COUNT(*) AS n FROM movements').get();
   } finally { test.close(); }
 }
+function autoBackupIfDue() {
+  fs.mkdirSync(BACKUP_DIR,{recursive:true});
+  const marker=path.join(BACKUP_DIR,'.last-daily-backup');
+  const today=new Date().toISOString().slice(0,10);
+  let last=''; try{last=fs.readFileSync(marker,'utf8').trim()}catch{}
+  if(last!==today){backupFile();fs.writeFileSync(marker,today,'utf8');console.log('Backup diário criado.');}
+}
 async function api(req,res,url) {
   const method=req.method,pathName=url.pathname;
   if(method==='GET'&&pathName==='/api/status') return json(res,200,{ok:true,version:2,storage:'sqlite',database:path.basename(DB.DB_PATH),addresses:localAddresses()});
@@ -59,19 +66,19 @@ async function api(req,res,url) {
     const data=DB.listProducts(db,{search:url.searchParams.get('q')||'',includeArchived:url.searchParams.get('archived')==='all',archivedOnly:url.searchParams.get('archived')==='only',lowOnly:url.searchParams.get('low')==='1',zeroOnly:url.searchParams.get('zero')==='1'});
     return json(res,200,{ok:true,data});
   }
-  if(method==='POST'&&pathName==='/api/products') return json(res,201,{ok:true,data:DB.createProduct(db,await readBody(req))});
+  if(method==='POST'&&pathName==='/api/products') {const b=await readBody(req);if(Number(b.initialStock)>0)backupFile();return json(res,201,{ok:true,data:DB.createProduct(db,b)});}
   const productMatch=pathName.match(/^\/api\/products\/([^/]+)$/);
   if(productMatch&&method==='PATCH') return json(res,200,{ok:true,data:DB.updateProduct(db,decodeURIComponent(productMatch[1]),await readBody(req))});
   const archiveMatch=pathName.match(/^\/api\/products\/([^/]+)\/archive$/);
-  if(archiveMatch&&method==='POST') {const b=await readBody(req);return json(res,200,{ok:true,data:DB.archiveProduct(db,decodeURIComponent(archiveMatch[1]),b.archived!==false)});}
+  if(archiveMatch&&method==='POST') {const b=await readBody(req);backupFile();return json(res,200,{ok:true,data:DB.archiveProduct(db,decodeURIComponent(archiveMatch[1]),b.archived!==false)});}
   const deleteMatch=pathName.match(/^\/api\/products\/([^/]+)\/permanent$/);
-  if(deleteMatch&&method==='DELETE') {DB.permanentlyDeleteProduct(db,decodeURIComponent(deleteMatch[1]));return json(res,200,{ok:true});}
+  if(deleteMatch&&method==='DELETE') {backupFile();DB.permanentlyDeleteProduct(db,decodeURIComponent(deleteMatch[1]));return json(res,200,{ok:true});}
   if(method==='GET'&&pathName==='/api/movements') {
     const data=DB.listMovements(db,{productId:url.searchParams.get('productId'),type:url.searchParams.get('type'),from:url.searchParams.get('from'),to:url.searchParams.get('to'),limit:Number(url.searchParams.get('limit')||500)});
     return json(res,200,{ok:true,data});
   }
-  if(method==='POST'&&pathName==='/api/movements') return json(res,201,{ok:true,data:DB.changeStock(db,await readBody(req))});
-  if(method==='POST'&&pathName==='/api/inventory') return json(res,200,{ok:true,data:DB.physicalInventory(db,await readBody(req))});
+  if(method==='POST'&&pathName==='/api/movements') {const b=await readBody(req);backupFile();return json(res,201,{ok:true,data:DB.changeStock(db,b)});}
+  if(method==='POST'&&pathName==='/api/inventory') {const b=await readBody(req);backupFile();return json(res,200,{ok:true,data:DB.physicalInventory(db,b)});}
   if(method==='POST'&&pathName==='/api/backup') {
     const file=backupFile();return json(res,201,{ok:true,file:path.basename(file),download:'/api/backup/download/'+encodeURIComponent(path.basename(file))});
   }
@@ -158,6 +165,8 @@ process.on('SIGINT',()=>shutdown('SIGINT'));
 process.on('SIGTERM',()=>shutdown('SIGTERM'));
 server.on('error',e=>{console.error('Falha no servidor:',e);process.exitCode=1;});
 server.listen(PORT,HOST,()=>{
+  try{autoBackupIfDue();}catch(error){console.error('Aviso: backup diário falhou:',error.message);}
+  setInterval(()=>{try{autoBackupIfDue();}catch(error){console.error('Backup diário falhou:',error.message);}},3600000).unref();
   console.log('Motopeças Display iniciado.');
   console.log('Banco: '+DB.DB_PATH);
   console.log('Este computador: http://127.0.0.1:'+PORT+'/');
