@@ -32,10 +32,10 @@ Implementado nesta rodada
 Verificações feitas nesta rodada
 - Sintaxe JavaScript de database.js, server.js, sw.js e script da interface validada por análise de parser JavaScript.
 - package.json validado como JSON.
-- Não foi executado Node.js real contra SQLite nesta sessão.
-- A suíte test/database.test.js foi criada, mas ainda não foi executada nesta sessão.
-- Nenhuma execução de GitHub Actions foi retornada para os commits consultados.
-- Portanto, não declarar a integração SQLite, a migração ou os fluxos HTTP como runtime-testados até a execução da suíte e dos testes de navegador.
+- A suíte `test/database.test.js` foi executada com sucesso no GitHub Actions, em Node.js 22.13.0, no commit `e4952a5521a035232f8fc4357db866378dcb23f5` (8 testes passaram).
+- `npm run check` também passou nesse mesmo commit.
+- Após esse commit, houve ajustes adicionais no servidor e na interface. A sintaxe atual de `database.js`, `server.js`, `sw.js` e do script da interface foi novamente validada por parser JavaScript, mas a suíte automatizada ainda precisa rodar sobre o HEAD atual.
+- Ainda não houve teste real de navegador/Playwright nem teste físico na rede local.
 
 Pendências conhecidas
 - Importação/exportação Excel (.xlsx).
