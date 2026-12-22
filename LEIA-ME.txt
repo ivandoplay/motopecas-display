@@ -8,7 +8,7 @@ MOTOPEÇAS DISPLAY — EXECUÇÃO LOCAL NO NAVEGADOR
 
 Não precisa de npm install, Electron nem gerar EXE.
 
-Inclui cadastro, edição, apagar/arquivar, exportação do catálogo, entradas, saídas, alertas, inventário físico, relatórios e backup/restauração. Consulte AUDITORIA.txt para os testes executados, melhorias recentes e limites conhecidos. A restauração de backup valida os dados antes de substituir o estoque.
+Inclui cadastro, edição, apagar/arquivar, exportação do catálogo, entradas, saídas, alertas, inventário físico, relatórios e backup/restauração. Consulte AUDITORIA.txt para os testes executados, melhorias recentes e limites conhecidos. A restauração de backup valida os dados antes de substituir o estoque (limite de arquivo: 25 MB). Os CSVs recebem tratamento para reduzir o risco de fórmulas maliciosas ao abrir no Excel. A interface também recebeu ajustes de foco por teclado e telas pequenas.
 
 Os dados de teste ficam no armazenamento local do navegador usado em http://127.0.0.1:4173. Use sempre o mesmo navegador e endereço. Faça um backup JSON pelo sistema antes de limpar os dados do navegador ou mudar de computador.
 
