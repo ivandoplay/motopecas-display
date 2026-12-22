@@ -5,6 +5,10 @@ const { spawn } = require('node:child_process');
 
 const HOST = '127.0.0.1';
 const PORT = Number(process.env.MOTOPECAS_PORT || 4173);
+if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
+  console.error('MOTOPECAS_PORT inválida. Use um número entre 1 e 65535.');
+  process.exit(1);
+}
 const PAGE = path.join(__dirname, 'index.html');
 
 const server = http.createServer((req, res) => {
@@ -31,7 +35,10 @@ const server = http.createServer((req, res) => {
       'Content-Type': 'text/html; charset=utf-8',
       'Cache-Control': 'no-store',
       'X-Content-Type-Options': 'nosniff',
-      'Referrer-Policy': 'no-referrer'
+      'X-Frame-Options': 'DENY',
+      'Referrer-Policy': 'no-referrer',
+      'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+      'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
     });
     if (req.method === 'HEAD') res.end();
     else res.end(data);
@@ -45,6 +52,11 @@ server.on('error', (error) => {
     console.error('Erro ao iniciar o servidor local:', error.message);
   }
   process.exitCode = 1;
+});
+
+server.on('clientError', (error, socket) => {
+  console.warn('Conexão local encerrada antes de completar a requisição:', error.message);
+  if (socket.writable) socket.end('HTTP/1.1 400 Bad Request\\r\\n\\r\\n');
 });
 
 server.listen(PORT, HOST, () => {
