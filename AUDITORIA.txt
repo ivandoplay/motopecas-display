@@ -1,0 +1,29 @@
+AUDITORIA FUNCIONAL — Motopeças Display
+
+Escopo verificado
+- Navegação e renderização das 7 áreas: Visão geral, Produtos, Saída, Entrada, Inventário, Estoque baixo e Relatórios.
+- Produtos: criar/editar, validar campos, impedir códigos duplicados, pesquisa, filtros Ativos/Arquivados/Todos, arquivar, reativar, apagar quando não há histórico e exportar catálogo CSV.
+- Saída: leitor/código digitado, repetição soma quantidade, editar quantidade/preço, remover/limpar item, confirmar saída, bloquear estoque insuficiente e ocultar/revelar valores.
+- Entrada: validar produto/quantidade, lançar saldo e data.
+- Inventário: contar por leitura ou informar quantidade manual, exigir contagem explícita, remover/limpar, confirmar diferenças e registrar ajustes no histórico.
+- Alertas e relatórios: limiares, filtros de período, totais, exportação CSV, backup/restauração e edição de movimentações.
+- Teste de operação do servidor local Node: resposta HTTP local em 127.0.0.1, página servida sem Electron.
+
+Correções feitas durante a auditoria
+- Ações de arquivar/apagar estavam escondidas na edição do produto; agora aparecem na linha. Produto com histórico é arquivado para preservar relatórios; produto sem histórico pode ser apagado permanentemente.
+- A contagem física havia sido combinada, mas estava ausente; agora existe a aba Inventário.
+- Contagens manuais sem valor podiam ser interpretadas como zero; agora ficam pendentes e impedem confirmação até informar a contagem.
+- Ajustes de auditoria apareciam com um botão Corrigir que não podia executá-los; agora são apresentados como registros de ajuste imutáveis.
+- Quantidade zero era aceita na lista de saída; agora é rejeitada e o valor anterior é restaurado.
+- A lista de produtos ganhou filtro de arquivados e exportação CSV.
+
+Testes executados com Playwright
+- Fluxos ponta a ponta: cadastro, busca, código duplicado, exclusão/arquivamento/reativação, exportação, backup/restauração, entrada, scanner, saída, bloqueio de estoque insuficiente, inventário, alertas e relatórios.
+- Cenários de borda: código desconhecido, lista vazia, quantidade zero, remoção/limpeza e contagem manual pendente/sem diferença.
+- Ajuste de movimentação testado contra o saldo e o histórico.
+- Layouts testados em 1024x768, 1440x900 e 390x844. Sem erro JavaScript nem rolagem horizontal nos testes. Na saída, em 1024x768, a página permanece dentro da tela e somente a lista grande rola internamente.
+
+Limites restantes
+- Não substitui um teste manual no computador da oficina com o leitor físico e navegador/idioma reais.
+- Os dados desta versão do navegador ficam no armazenamento local do navegador em http://127.0.0.1:4173; use sempre o mesmo navegador/endereço e faça backups.
+- Emissão fiscal não faz parte do escopo.
