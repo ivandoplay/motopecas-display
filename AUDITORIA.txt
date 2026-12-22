@@ -29,6 +29,7 @@ Verificações adicionais realizadas nesta rodada: sintaxe JavaScript do app e d
 - Restauração de backup valida IDs, campos numéricos, códigos duplicados, datas, referências e movimentações; limita arquivos a 25 MB e mantém os dados anteriores em memória se a gravação falhar.
 - Exportações CSV tratam campos que poderiam ser interpretados como fórmulas por planilhas.
 - Toasts não apagam notificações mais recentes quando temporizadores anteriores terminam.
+- Falhas ao persistir dados agora restauram o último estado salvo e interrompem a operação, evitando apresentar uma alteração não gravada como concluída.
 - Download de arquivos usa ciclo de vida explícito da URL temporária e tratamento de falha.
 - Interface: foco visível por teclado, cabeçalhos de tabela fixos durante rolagem, estados de foco e ajustes adicionais para telas estreitas e preferência por movimento reduzido.
 - Servidor local: validação da porta configurada, cabeçalhos de segurança adicionais e resposta controlada a conexões HTTP malformadas.
