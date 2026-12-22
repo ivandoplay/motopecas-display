@@ -125,6 +125,11 @@ async function api(req,res,url) {
     const csv=toCsv(rows,[['id','ID'],['name','Nome'],['internal_code','Código interno'],['barcode','Código de barras'],['stock','Estoque'],['min_stock','Estoque mínimo'],['sale_price_cents','Preço (centavos)'],['archived','Arquivado'],['created_at','Criado em'],['updated_at','Atualizado em']]);
     res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="produtos.csv"'});return res.end(csv);
   }
+  if(method==='GET'&&(pathName==='/api/export/low.csv'||pathName==='/api/export/zero.csv')) {
+    const rows=DB.listProducts(db,{lowOnly:pathName.endsWith('/low.csv'),zeroOnly:pathName.endsWith('/zero.csv')});
+    const csv=toCsv(rows,[['name','Nome'],['internal_code','Código interno'],['barcode','Código de barras'],['stock','Estoque atual'],['min_stock','Estoque mínimo']]);
+    res.writeHead(200,{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="'+(pathName.endsWith('/low.csv')?'estoque-baixo.csv':'estoque-zerado.csv')+'"'});return res.end(csv);
+  }
   if(method==='GET'&&pathName==='/api/export/movements.csv') {
     const rows=DB.listMovements(db,{limit:5000});
     const csv=toCsv(rows,[['id','ID'],['product_id','Produto ID'],['product_name','Produto'],['internal_code_snapshot','Código interno'],['barcode_snapshot','Código de barras'],['type','Tipo'],['direction','Direção'],['quantity','Quantidade'],['note','Observação'],['occurred_at','Data/hora']]);
