@@ -97,26 +97,28 @@ async function api(req,res,url) {
     if(typeof body.base64!=='string'||body.base64.length>34*1024*1024) throw new Error('Arquivo de backup inválido ou maior que 25 MB.');
     fs.mkdirSync(BACKUP_DIR,{recursive:true});
     const temp=path.join(BACKUP_DIR,'restore-'+Date.now()+'.sqlite');
-    const previous=backupFile();
-    let oldPath=DB.DB_PATH+'.pre-restore';
+    const previous=backupFile(),oldPath=DB.DB_PATH+'.pre-restore';
     try {
       fs.writeFileSync(temp,Buffer.from(body.base64,'base64'),{flag:'wx'});
       validateBackup(temp);
       db.close();
-      if(fs.existsSync(oldPath)) fs.rmSync(oldPath,{force:true});
-      fs.renameSync(DB.DB_PATH,oldPath);
       try {
+        if(fs.existsSync(oldPath)) fs.rmSync(oldPath,{force:true});
+        fs.renameSync(DB.DB_PATH,oldPath);
         fs.renameSync(temp,DB.DB_PATH);
         db=DB.openDatabase();
-        fs.rmSync(oldPath,{force:true});
       } catch(error) {
-        try { if(fs.existsSync(DB.DB_PATH)) fs.rmSync(DB.DB_PATH,{force:true}); if(fs.existsSync(oldPath)) fs.renameSync(oldPath,DB.DB_PATH); } catch {}
+        try {
+          if(fs.existsSync(DB.DB_PATH)) fs.rmSync(DB.DB_PATH,{force:true});
+          if(fs.existsSync(oldPath)) fs.renameSync(oldPath,DB.DB_PATH);
+        } catch(rollbackError) { console.error('Falha ao reverter restauração:',rollbackError); }
         db=DB.openDatabase();
         throw error;
       }
+      try{fs.rmSync(oldPath,{force:true});}catch(error){console.warn('Backup anterior mantido em',oldPath,error.message);}
       return json(res,200,{ok:true,previousBackup:path.basename(previous)});
     } catch(error) {
-      try { if(fs.existsSync(temp)) fs.rmSync(temp,{force:true}); } catch {}
+      try{if(fs.existsSync(temp))fs.rmSync(temp,{force:true});}catch{}
       throw error;
     }
   }
