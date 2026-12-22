@@ -15,7 +15,7 @@ function openDatabase(filePath = DB_PATH) {
   return db;
 }
 function initializeSchema(db) {
-  db.exec(\`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS schema_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
     CREATE TABLE IF NOT EXISTS products(
       id TEXT PRIMARY KEY, name TEXT NOT NULL CHECK(length(trim(name))>0),
@@ -53,7 +53,7 @@ function initializeSchema(db) {
     CREATE TRIGGER IF NOT EXISTS movements_immutable_delete BEFORE DELETE ON movements
     BEGIN SELECT RAISE(ABORT,'Movimentações históricas não podem ser apagadas.'); END;
     INSERT OR IGNORE INTO schema_meta(key,value) VALUES('schema_version','2');
-  \`);
+  `);
 }
 function tx(db, fn) {
   db.exec('BEGIN IMMEDIATE');
@@ -77,8 +77,8 @@ function timestamp(value) {
   return d.toISOString();
 }
 function snapshotMovement(db,p,o) {
-  db.prepare(\`INSERT INTO movements(id,product_id,product_name,internal_code_snapshot,barcode_snapshot,type,direction,quantity,note,occurred_at,created_at)
-  VALUES(?,?,?,?,?,?,?,?,?,?,?)\`).run(randomUUID(),p.id,p.name,p.internal_code,p.barcode,o.type,o.direction,o.quantity,text(o.note),timestamp(o.occurredAt),new Date().toISOString());
+  db.prepare(`INSERT INTO movements(id,product_id,product_name,internal_code_snapshot,barcode_snapshot,type,direction,quantity,note,occurred_at,created_at)
+  VALUES(?,?,?,?,?,?,?,?,?,?,?)`).run(randomUUID(),p.id,p.name,p.internal_code,p.barcode,o.type,o.direction,o.quantity,text(o.note),timestamp(o.occurredAt),new Date().toISOString());
 }
 function getProduct(db,id) { return db.prepare('SELECT * FROM products WHERE id=?').get(id); }
 function createProduct(db,input={}) {
