@@ -14,7 +14,16 @@
 <body><div id="app"></div><div id="modal"></div><div id="toast"></div>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let page='dashboard',products=[],moves=[],dashboard=null,search='',toastTimer;
+function tableProducts(list){
+ if(!list.length)return '<div class="empty">Nenhum produto encontrado.</div>';
+ return '<div class="table-wrap"><table><thead><tr><th>Produto</th><th>Código interno</th><th>Código de barras</th><th>Estoque</th><th>Mínimo</th><th>Status</th><th>Ações</th></tr></thead><tbody>'+
+ list.map(p=>{
+  const edit='<button class="btn" onclick="productModal(\''+esc(p.id)+'\')">Editar</button>';
+  const archive=p.archived?'<button class="btn" onclick="archive(\''+esc(p.id)+'\',false)">Reativar</button>':'<button class="btn" onclick="archive(\''+esc(p.id)+'\',true)">Arquivar</button>';
+  const del=p.archived?'<button class="btn danger" onclick="permanentDelete(\''+esc(p.id)+'\')">Excluir</button>':'';
+  return '<tr><td class="product"><b>'+esc(p.name)+'</b><small>'+(p.archived?'Arquivado':'Ativo')+'</small></td><td>'+esc(p.internal_code||'—')+'</td><td>'+esc(p.barcode||'—')+'</td><td><b>'+n(p.stock)+'</b></td><td>'+n(p.min_stock)+'</td><td>'+stockPill(p)+'</td><td><div class="actions">'+edit+archive+del+'</div></td></tr>';
+ }).join('')+'</tbody></table></div>';
+}
 const nav=[['dashboard','▦','Visão geral'],['products','◫','Produtos'],['entries','↓','Entradas'],['outputs','↑','Saídas'],['inventory','▧','Inventário'],['alerts','!','Estoque baixo'],['history','≋','Histórico']];
 const titles={dashboard:'Visão geral',products:'Produtos',entries:'Entrada de estoque',outputs:'Saída de estoque',inventory:'Inventário físico',alerts:'Estoque baixo',history:'Histórico'};
 async function api(path,opts={}){const r=await fetch('/api'+path,{...opts,headers:{'Content-Type':'application/json',...(opts.headers||{})}});let d;try{d=await r.json()}catch{throw Error('Resposta inválida do servidor.')}if(!r.ok||d.ok===false)throw Error(d.error||'Falha na operação.');return d}
