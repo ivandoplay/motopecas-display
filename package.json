@@ -6,7 +6,8 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "check": "node --check server.js && node --check database.js"
+    "check": "node --check server.js && node --check database.js",
+    "test": "node --test"
   },
   "engines": {
     "node": ">=22.13.0"
