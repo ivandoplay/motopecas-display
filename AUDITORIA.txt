@@ -18,9 +18,14 @@ Correções feitas durante a auditoria
 - A lista de produtos ganhou filtro de arquivados e exportação CSV.
 
 Testes executados com Playwright
+
+Observação: os itens da primeira lapidação acima foram implementados após a auditoria original. Ainda precisam de uma nova rodada de testes automatizados e manuais; não são apresentados aqui como testados.
 - Fluxos ponta a ponta: cadastro, busca, código duplicado, exclusão/arquivamento/reativação, exportação, backup/restauração, entrada, scanner, saída, bloqueio de estoque insuficiente, inventário, alertas e relatórios.
 - Cenários de borda: código desconhecido, lista vazia, quantidade zero, remoção/limpeza e contagem manual pendente/sem diferença.
 - Ajuste de movimentação testado contra o saldo e o histórico.
+- Primeira lapidação: códigos de barras e códigos internos agora são comparados sem diferenciar maiúsculas/minúsculas e ignorando espaços nas pontas.
+- Datas de entrada/saída e datas exibidas no histórico passam por validação de calendário.
+- Restauração de backup valida a estrutura de produtos e movimentações antes de substituir os dados; se a gravação falhar, o estado anterior em memória é restaurado.
 - Layouts testados em 1024x768, 1440x900 e 390x844. Sem erro JavaScript nem rolagem horizontal nos testes. Na saída, em 1024x768, a página permanece dentro da tela e somente a lista grande rola internamente.
 
 Limites restantes
