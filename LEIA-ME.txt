@@ -41,11 +41,11 @@ FUNCIONALIDADES INTEGRADAS NESTA ETAPA
 - Histórico imutável, com snapshots para preservar dados após exclusão.
 - Arquivamento, reativação e exclusão definitiva com histórico preservado.
 - Painel, estoque baixo, histórico e exportação CSV.
-- Importação CSV simples e backup manual/automático.
+- Importação CSV com prévia e resolução de duplicados; exportação CSV; backup manual/automático e restauração validada pela interface.
 
 AINDA PENDENTE
 - Importação e exportação Excel (.xlsx).
-- Restauração de backup pela interface.
+
 - Testes automatizados e testes reais de rede/navegador.
 - Revisão de firewall do Windows e validação completa da migração de todos os formatos antigos.
 - PWA em dispositivos móveis fora de localhost, sujeito às regras de origem segura.
