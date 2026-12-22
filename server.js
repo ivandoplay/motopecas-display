@@ -142,7 +142,7 @@ async function api(req,res,url) {
           const name=String(p.name||p.nome||'').trim();if(!name)throw new Error('Nome vazio');
           const stock=Math.max(0,Math.trunc(Number(p.stock??p.estoque??0)||0));
           db.prepare('INSERT INTO products(id,name,internal_code,barcode,stock,min_stock,sale_price_cents,archived,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)')
-            .run(id,name,p.internal_code||p.internalCode||p.code||null,p.barcode||p.codigoBarras||null,stock,Math.max(0,Math.trunc(Number(p.min_stock??p.min??p.minimum??0)||0)),null,p.archived?1:0,p.created_at||new Date().toISOString(),p.updated_at||new Date().toISOString());
+            .run(id,name,p.internal_code||p.internalCode||p.code||null,p.barcode||p.codigoBarras||null,stock,Math.max(0,Math.trunc(Number(p.min_stock??p.min??p.minimum??0)||0)),(p.sale_price_cents??p.salePriceCents??(p.price==null?null:Math.round(Number(p.price)*100))),p.archived?1:0,p.created_at||new Date().toISOString(),p.updated_at||new Date().toISOString());
           report.productsImported++;
         } catch {report.productsSkipped++;}
       }
