@@ -52,7 +52,7 @@ function initializeSchema(db) {
     BEGIN SELECT RAISE(ABORT,'Movimentações são imutáveis.'); END;
     CREATE TRIGGER IF NOT EXISTS movements_immutable_delete BEFORE DELETE ON movements
     BEGIN SELECT RAISE(ABORT,'Movimentações históricas não podem ser apagadas.'); END;
-    INSERT OR IGNORE INTO schema_meta(key,value) VALUES('schema_version','2');
+    INSERT INTO schema_meta(key,value) VALUES('schema_version','2') ON CONFLICT(key) DO UPDATE SET value=excluded.value;
   `);
 }
 function tx(db, fn) {
@@ -163,7 +163,7 @@ function listMovements(db,o={}) {
 }
 function dashboard(db) {
   const p=listProducts(db), low=p.filter(x=>x.stock<=x.min_stock), zero=p.filter(x=>x.stock===0);
-  const day=new Date().toISOString().slice(0,10);
+  const d=new Date(); const day=[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
   const todayMoves=db.prepare("SELECT type,direction,COUNT(*) AS count,COALESCE(SUM(quantity),0) AS quantity FROM movements WHERE date(occurred_at)=date(?) GROUP BY type,direction").all(day);
   return {products:p.length,totalUnits:p.reduce((s,x)=>s+x.stock,0),lowStock:low.length,outOfStock:zero.length,today:todayMoves,recent:listMovements(db,{limit:10})};
 }
