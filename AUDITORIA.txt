@@ -20,6 +20,7 @@ Correções feitas durante a auditoria
 Testes executados com Playwright
 
 Observação: as melhorias descritas nesta seção foram implementadas depois da auditoria original. Elas ainda precisam de uma nova rodada de testes automatizados e manuais; não são apresentadas aqui como testadas.
+Verificações adicionais realizadas nesta rodada: sintaxe JavaScript do app e do servidor validada; testes isolados dos validadores de data, normalização de códigos, proteção de CSV e validação de backup passaram. Isso não substitui os testes completos no navegador e com o leitor físico.
 - Fluxos ponta a ponta: cadastro, busca, código duplicado, exclusão/arquivamento/reativação, exportação, backup/restauração, entrada, scanner, saída, bloqueio de estoque insuficiente, inventário, alertas e relatórios.
 - Cenários de borda: código desconhecido, lista vazia, quantidade zero, remoção/limpeza e contagem manual pendente/sem diferença.
 - Ajuste de movimentação testado contra o saldo e o histórico.
