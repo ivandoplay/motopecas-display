@@ -92,6 +92,34 @@ async function api(req,res,url) {
     const file=path.join(BACKUP_DIR,name);if(!fs.existsSync(file)) return fail(res,new Error('Backup não encontrado.'),404);
     res.writeHead(200,{'Content-Type':'application/vnd.sqlite3','Content-Disposition':'attachment; filename="'+name+'"','Cache-Control':'no-store'});return fs.createReadStream(file).pipe(res);
   }
+  if(method==='POST'&&pathName==='/api/backup/restore') {
+    const body=await readBody(req,36*1024*1024);
+    if(typeof body.base64!=='string'||body.base64.length>34*1024*1024) throw new Error('Arquivo de backup inválido ou maior que 25 MB.');
+    fs.mkdirSync(BACKUP_DIR,{recursive:true});
+    const temp=path.join(BACKUP_DIR,'restore-'+Date.now()+'.sqlite');
+    const previous=backupFile();
+    let oldPath=DB.DB_PATH+'.pre-restore';
+    try {
+      fs.writeFileSync(temp,Buffer.from(body.base64,'base64'),{flag:'wx'});
+      validateBackup(temp);
+      db.close();
+      if(fs.existsSync(oldPath)) fs.rmSync(oldPath,{force:true});
+      fs.renameSync(DB.DB_PATH,oldPath);
+      try {
+        fs.renameSync(temp,DB.DB_PATH);
+        db=DB.openDatabase();
+        fs.rmSync(oldPath,{force:true});
+      } catch(error) {
+        try { if(fs.existsSync(DB.DB_PATH)) fs.rmSync(DB.DB_PATH,{force:true}); if(fs.existsSync(oldPath)) fs.renameSync(oldPath,DB.DB_PATH); } catch {}
+        db=DB.openDatabase();
+        throw error;
+      }
+      return json(res,200,{ok:true,previousBackup:path.basename(previous)});
+    } catch(error) {
+      try { if(fs.existsSync(temp)) fs.rmSync(temp,{force:true}); } catch {}
+      throw error;
+    }
+  }
   if(method==='GET'&&pathName==='/api/export/products.csv') {
     const rows=DB.listProducts(db,{includeArchived:true});
     const csv=toCsv(rows,[['id','ID'],['name','Nome'],['internal_code','Código interno'],['barcode','Código de barras'],['stock','Estoque'],['min_stock','Estoque mínimo'],['sale_price_cents','Preço (centavos)'],['archived','Arquivado'],['created_at','Criado em'],['updated_at','Atualizado em']]);
