@@ -109,8 +109,10 @@ async function api(req,res,url) {
         db=DB.openDatabase();
       } catch(error) {
         try {
-          if(fs.existsSync(DB.DB_PATH)) fs.rmSync(DB.DB_PATH,{force:true});
-          if(fs.existsSync(oldPath)) fs.renameSync(oldPath,DB.DB_PATH);
+          if(fs.existsSync(oldPath)) {
+            if(fs.existsSync(DB.DB_PATH)) fs.rmSync(DB.DB_PATH,{force:true});
+            fs.renameSync(oldPath,DB.DB_PATH);
+          }
         } catch(rollbackError) { console.error('Falha ao reverter restauração:',rollbackError); }
         db=DB.openDatabase();
         throw error;
