@@ -28,7 +28,7 @@ function readBody(req,limit=2*1024*1024) {
     req.on('error',reject);
   });
 }
-function csvCell(v) { let s=String(v??''); if(/^[\\s]*[=+@-]/.test(s)) s="'"+s; return /[;\"\\r\\n]/.test(s)?'\"'+s.replace(/\"/g,'\"\"')+'\"':s; }
+function csvCell(v) { let s=String(v??''); if(/^\s*[=+@-]/.test(s)) s="'"+s; return /[;"\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s; }
 function toCsv(rows,columns) { return '\uFEFF'+[columns.map(x=>csvCell(x[1])).join(';'),...rows.map(r=>columns.map(x=>csvCell(r[x[0]])).join(';'))].join('\r\n'); }
 function localAddresses() {
   const out=[];
