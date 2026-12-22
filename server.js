@@ -39,7 +39,7 @@ function backupFile() {
   fs.mkdirSync(BACKUP_DIR,{recursive:true});
   const filename='motopeças-'+new Date().toISOString().replace(/[:.]/g,'-')+'.sqlite';
   const target=path.join(BACKUP_DIR,filename);
-  db.exec('VACUUM INTO '+JSON.stringify(target));
+  db.exec("VACUUM INTO '"+target.replace(/'/g,"''")+"'");
   return target;
 }
 function validateBackup(file) {
