@@ -79,10 +79,51 @@ body{background:var(--bg);color:var(--ink);letter-spacing:.005em}
 @media(max-width:1050px){.inventory-panels{grid-template-columns:1fr}.inventory-table-wrap{max-height:420px}.product-table-wrap th:nth-child(3),.product-table-wrap td:nth-child(3){display:none}}
 @media(max-width:720px){.row-actions{flex-wrap:wrap}.inventory-table-wrap{max-height:52vh}.inventory-count-input{width:78px}}
 
+
+/* Refinamento de usabilidade, foco e telas menores */
+:where(button,input,select,[tabindex]):focus-visible{outline:3px solid rgba(57,122,181,.55);outline-offset:2px}
+button:active{transform:translateY(0)}
+.table-wrap thead th{position:sticky;top:0;z-index:1;background:#fff}
+.table-wrap tbody tr:hover{background:#fafbfd}
+input,select{color:var(--ink)}
+input::placeholder{color:#9aa7b3}
+.btn:focus-visible,.nav button:focus-visible{outline-offset:3px}
+.modal-backdrop{overscroll-behavior:contain}
+.modal{overscroll-behavior:contain}
+.toast{max-width:min(420px,calc(100vw - 32px));line-height:1.45}
+@media(max-width:720px){
+ .page-head .actions{width:100%}
+ .page-head .actions .btn{flex:1}
+ .toolbar{align-items:stretch}
+ .toolbar .search{max-width:none;flex-basis:100%}
+ .toolbar select{max-width:100%}
+ .scan-card .section-title{flex-direction:column}
+ .scan-card .section-title small{max-width:100%;text-align:left}
+ .scan-input{flex-wrap:wrap}
+ .scan-input input{flex:1 1 100%;width:100%}
+ .scan-input .btn{width:100%}
+ .cart-row{grid-template-columns:minmax(0,1fr) 64px 66px 22px}
+ .cart-row>div:last-of-type{grid-column:1/-1!important}
+ .inventory-table-wrap{max-width:calc(100vw - 60px)}
+ .inventory-table-wrap table{min-width:590px}
+ .modal-backdrop{padding:10px;align-items:end}
+ .modal{max-height:92dvh;border-radius:16px 16px 10px 10px;padding:17px}
+ .form-grid{grid-template-columns:1fr}
+ .field.full{grid-column:auto}
+ .topbar{height:58px}
+ .crumb{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+@media(min-width:721px) and (max-width:1050px){
+ .content{padding-left:22px;padding-right:22px}
+ .sale-layout{grid-template-columns:minmax(0,1fr) 300px}
+}
 </style></head><body><div id="app"></div><div id="modal-root"></div><div id="toast-root"></div>
 <script>
-const KEY='motopeças-display-v1';let db=loadDB(),page='dashboard',searchTerm='',cart=[],inventoryCount=[],productStatus='active',totalVisible=false,dailyTotalVisible=false,period='today';
-function loadDB(){try{if(window.motoDesktop?.isDesktop){return window.motoDesktop.loadData()||{products:[],moves:[]}}return JSON.parse(localStorage.getItem(KEY))||{products:[],moves:[]}}catch(error){console.error('Não foi possível carregar o estoque:',error);return{products:[],moves:[]}}}function save(){if(window.motoDesktop?.isDesktop){let result=window.motoDesktop.saveData(db);if(!result?.ok)throw new Error(result?.error||'Erro ao salvar dados');return}localStorage.setItem(KEY,JSON.stringify(db))}function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function money(n){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0)}function qty(n){return new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3}).format(Number(n)||0)}function validDate(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(v||'')))return false;let d=new Date(v+'T12:00:00');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v}function dateFmt(v){return validDate(v)?new Date(v+'T12:00:00').toLocaleDateString('pt-BR'):'Data inválida'}function normalizeCode(v){return String(v||'').trim().toLocaleLowerCase('pt-BR')}function today(){let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}function toast(msg,error=false){const root=document.getElementById('toast-root');root.innerHTML=`<div class="toast ${error?'error':''}">${esc(msg)}</div>`;setTimeout(()=>root.innerHTML='',3000)}function navTo(p){page=p;searchTerm='';render()}
+const KEY='motopeças-display-v1';let db=loadDB(),page='dashboard',searchTerm='',cart=[],inventoryCount=[],productStatus='active',totalVisible=false,dailyTotalVisible=false,period='today',toastTimer=null;
+function loadDB(){try{if(window.motoDesktop?.isDesktop){return window.motoDesktop.loadData()||{products:[],moves:[]}}return JSON.parse(localStorage.getItem(KEY))||{products:[],moves:[]}}catch(error){console.error('Não foi possível carregar o estoque:',error);return{products:[],moves:[]}}}function save(){if(window.motoDesktop?.isDesktop){let result=window.motoDesktop.saveData(db);if(!result?.ok)throw new Error(result?.error||'Erro ao salvar dados');return}localStorage.setItem(KEY,JSON.stringify(db))}function esc(x=''){return String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function money(n){return new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'}).format(Number(n)||0)}function qty(n){return new Intl.NumberFormat('pt-BR',{maximumFractionDigits:3}).format(Number(n)||0)}function validDate(v){if(!/^\d{4}-\d{2}-\d{2}$/.test(String(v||'')))return false;let d=new Date(v+'T12:00:00');return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===v}function dateFmt(v){return validDate(v)?new Date(v+'T12:00:00').toLocaleDateString('pt-BR'):'Data inválida'}function normalizeCode(v){return String(v||'').trim().toLocaleLowerCase('pt-BR')}function today(){let d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10)}function toast(msg,error=false){const root=document.getElementById('toast-root');if(toastTimer)clearTimeout(toastTimer);root.innerHTML=`<div class="toast ${error?'error':''}" role="${error?'alert':'status'}" aria-live="polite">${esc(msg)}</div>`;const current=root.firstElementChild;toastTimer=setTimeout(()=>{if(root.firstElementChild===current)root.innerHTML='';toastTimer=null},3200)}function navTo(p){page=p;searchTerm='';render()}
 const names={dashboard:'Visão geral',products:'Produtos',sale:'Saída de estoque',entries:'Entrada de estoque',inventory:'Inventário',alerts:'Estoque baixo',reports:'Relatórios'};
 function render(){document.body.classList.toggle('sale-mode',page==='sale');let root=document.getElementById('app');root.innerHTML=`<div class="app"><aside class="sidebar"><div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48"><path d="M10 36V12l14 13 14-13v24"/><path class="brand-bolt" d="M26 8h10l-7 11h7L19 40l5-15h-7z"/></svg></div><div class="brand-copy"><strong>MOTOPEÇAS</strong><small>DISPLAY · ESTOQUE</small></div></div><div class="nav-label">GERENCIAMENTO</div><nav class="nav">${[['dashboard','▦','Visão geral'],['products','◫','Produtos'],['sale','⇧','Saída de estoque'],['entries','⇩','Entrada de estoque'],['inventory','▧','Inventário'],['alerts','◉','Estoque baixo'],['reports','▤','Relatórios']].map(([id,ico,label])=>`<button class="${page===id?'active':''}" title="${label}" aria-label="${label}" onclick="navTo('${id}')"><span class="ico">${ico}</span><span class="navtext">${label}</span></button>`).join('')}</nav><div class="sidebar-bottom"><b>Modo local</b><br>Dados salvos neste computador</div></aside><main class="main"><header class="topbar"><div class="crumb">Motopeças Display <span style="color:#aab4bc"> / </span> <b>${names[page]}</b></div><div class="top-right"><span class="system-status"><i></i>LOCAL</span><span class="today">${new Date().toLocaleDateString('pt-BR',{weekday:'short',day:'numeric',month:'long',year:'numeric'})}</span><div class="avatar">MD</div></div></header><div class="content">${page==='dashboard'?dashboard():page==='products'?productsPage():page==='sale'?salePage():page==='entries'?entriesPage():page==='inventory'?inventoryPage():page==='alerts'?alertsPage():reportsPage()}</div></main></div>`;if(page==='sale'||page==='inventory')setTimeout(()=>document.getElementById(page==='sale'?'scan':'inventoryScan')?.focus(),0)}
 function head(title,sub,actions=''){return `<div class="page-head"><div><h1>${title}</h1><p>${sub}</p></div><div class="actions">${actions}</div></div>`}function stat(label,num,sub,icon,color){return `<div class="card stat"><div class="stat-icon ${color}">${icon}</div><div class="label">${label}</div><div class="num">${num}</div><div class="sub">${sub}</div></div>`}function badge(p){return Number(p.stock)<=Number(p.min)?'<span class="badge low">Baixo</span>':'<span class="badge ok">Normal</span>'}function lowProducts(){return db.products.filter(p=>!p.archived&&Number(p.stock)<=Number(p.min))}function todaySalesTotal(){return db.moves.filter(m=>m.type==='saida'&&!m.correction&&m.date===today()).reduce((s,m)=>s+(+m.qty)*(+m.price||0),0)}
@@ -151,6 +192,44 @@ function editMove(id){
   if(!confirm(`Atualizar movimentação para ${qty(n)}? O saldo será corrigido e a alteração ficará registrada.`))return;
   p.stock=+newStock.toFixed(3);db.moves.push({id:crypto.randomUUID(),type:'ajuste',direction:stockDelta>0?'entrada':'saida',productId:p.id,name:p.name,qty:Math.abs(stockDelta),price:null,date:today(),created:new Date().toISOString(),correction:true,note:`Correção da movimentação ${m.id}`});m.qty=n;m.editedAt=new Date().toISOString();save();render();toast('Movimentação corrigida; ajuste adicionado ao histórico.')
 }
-function download(name,data,type){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}function exportBackup(){download(`motopeças-backup-${today()}.json`,JSON.stringify({app:'Motopeças Display',version:1,exportedAt:new Date().toISOString(),...db},null,2),'application/json');toast('Backup baixado. Guarde-o em local seguro.')}function restoreBackup(input){let f=input.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{let data=JSON.parse(r.result);if(!Array.isArray(data.products)||!Array.isArray(data.moves))throw new Error('Estrutura inválida');let productIds=new Set();for(const p of data.products){if(!p||typeof p.id!=='string'||!p.id.trim()||typeof p.name!=='string'||!p.name.trim()||productIds.has(p.id)||![p.stock,p.price,p.min].every(v=>Number.isFinite(Number(v))&&Number(v)>=0))throw new Error('Cadastro de produto inválido');productIds.add(p.id)}for(const m of data.moves){if(!m||typeof m.id!=='string'||!m.id.trim()||!['entrada','saida','ajuste'].includes(m.type)||typeof m.name!=='string'||!Number.isFinite(Number(m.qty))||Number(m.qty)<=0||!validDate(m.date))throw new Error('Movimentação inválida')}if(!confirm(`Restaurar ${data.products.length} produtos e ${data.moves.length} movimentações? Isso substituirá os dados atuais.`))return;let previous=db;db={products:data.products,moves:data.moves};try{save()}catch(error){db=previous;throw error}cart=[];inventoryCount=[];searchTerm='';productStatus='active';render();toast('Backup restaurado com sucesso.')}catch{toast('Backup inválido ou incompatível. Os dados atuais foram mantidos.',true)}input.value=''};r.onerror=()=>{toast('Não foi possível ler o arquivo de backup.',true);input.value=''};r.readAsText(f)}function exportProductsCSV(){let rows=[['nome','codigo_barras','codigo_interno','categoria','localizacao','estoque','unidade','preco_venda','estoque_minimo','arquivado'],...db.products.map(p=>[p.name,p.barcode||'',p.code||'',p.category||'',p.location||'',p.stock,p.unit||'un',p.price,p.min,p.archived?'sim':'nao'])];download(`motopeças-produtos-${today()}.csv`,'\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),'text/csv;charset=utf-8');toast('Lista de produtos exportada.') }function exportCSV(){let rows=[['tipo','produto','quantidade','preco_unitario','data','id_produto'],...db.moves.map(m=>[m.type,m.name,m.qty,m.price??'',m.date,m.productId])];download(`motopeças-movimentacoes-${today()}.csv`,'\ufeff'+rows.map(r=>r.map(x=>'"'+String(x??'').replace(/"/g,'""')+'"').join(';')).join('\r\n'),'text/csv;charset=utf-8');toast('Relatório CSV exportado.')}
+function download(name,data,type){try{let url=URL.createObjectURL(new Blob([data],{type})),a=document.createElement('a');a.href=url;a.download=name;a.hidden=true;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}catch(error){toast('Não foi possível gerar o arquivo para download.',true);console.error(error)}}function csvCell(value){let v=String(value??'');if(/^[\\s\\u0000-\\u001f]*[=+\\-@]/.test(v))v="'"+v;return '"'+v.replace(/"/g,'""')+'"'}function exportBackup(){download(`motopeças-backup-${today()}.json`,JSON.stringify({app:'Motopeças Display',version:1,exportedAt:new Date().toISOString(),...db},null,2),'application/json');toast('Backup baixado. Guarde-o em local seguro.')}function validateBackupData(data){
+ if(!data||!Array.isArray(data.products)||!Array.isArray(data.moves))return false;
+ const ids=new Set(),barcodes=new Set(),codes=new Set();
+ for(const p of data.products){
+  if(!p||typeof p.id!=='string'||!p.id.trim()||typeof p.name!=='string'||!p.name.trim()||ids.has(p.id))return false;
+  if(![p.stock,p.price,p.min].every(v=>v!==''&&v!==null&&Number.isFinite(Number(v))&&Number(v)>=0))return false;
+  if(p.archived!==undefined&&typeof p.archived!=='boolean')return false;
+  const barcode=normalizeCode(p.barcode),code=normalizeCode(p.code);
+  if(barcode&&barcodes.has(barcode)||code&&codes.has(code))return false;
+  if(barcode)barcodes.add(barcode);if(code)codes.add(code);ids.add(p.id);
+ }
+ const moveIds=new Set();
+ for(const m of data.moves){
+  if(!m||typeof m.id!=='string'||!m.id.trim()||moveIds.has(m.id)||!['entrada','saida','ajuste'].includes(m.type)||typeof m.name!=='string'||!m.name.trim()||!Number.isFinite(Number(m.qty))||Number(m.qty)<=0||!validDate(m.date))return false;
+  if(m.productId&&!ids.has(m.productId))return false;
+  if(m.price!==undefined&&m.price!==null&&(!Number.isFinite(Number(m.price))||Number(m.price)<0))return false;
+  if(m.type==='ajuste'&&m.direction!==undefined&&!['entrada','saida'].includes(m.direction))return false;
+  moveIds.add(m.id);
+ }
+ return true;
+}
+function restoreBackup(input){
+ let f=input.files[0];if(!f)return;
+ if(f.size>25*1024*1024){toast('O backup ultrapassa o limite de 25 MB.',true);input.value='';return}
+ let r=new FileReader();
+ r.onload=()=>{
+  try{
+   let data=JSON.parse(r.result);
+   if(!validateBackupData(data))throw new Error('Estrutura ou dados inválidos');
+   if(!confirm(`Restaurar ${data.products.length} produtos e ${data.moves.length} movimentações? Isso substituirá os dados atuais.`))return;
+   let previous=db;db={products:data.products,moves:data.moves};
+   try{save()}catch(error){db=previous;throw error}
+   cart=[];inventoryCount=[];searchTerm='';productStatus='active';render();toast('Backup restaurado com sucesso.');
+  }catch(error){toast('Backup inválido ou incompatível. Os dados atuais foram mantidos.',true);console.error('Falha ao restaurar backup:',error)}
+  finally{input.value=''}
+ };
+ r.onerror=()=>{toast('Não foi possível ler o arquivo de backup.',true);input.value=''};
+ r.readAsText(f);
+}function exportProductsCSV(){let rows=[['nome','codigo_barras','codigo_interno','categoria','localizacao','estoque','unidade','preco_venda','estoque_minimo','arquivado'],...db.products.map(p=>[p.name,p.barcode||'',p.code||'',p.category||'',p.location||'',p.stock,p.unit||'un',p.price,p.min,p.archived?'sim':'nao'])];download(`motopeças-produtos-${today()}.csv`,'\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv;charset=utf-8');toast('Lista de produtos exportada.') }function exportCSV(){let rows=[['tipo','produto','quantidade','preco_unitario','data','id_produto'],...db.moves.map(m=>[m.type,m.name,m.qty,m.price??'',m.date,m.productId])];download(`motopeças-movimentacoes-${today()}.csv`,'\ufeff'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv;charset=utf-8');toast('Relatório CSV exportado.')}
 render();
 </script></body></html>
