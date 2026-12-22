@@ -19,13 +19,18 @@ Correções feitas durante a auditoria
 
 Testes executados com Playwright
 
-Observação: os itens da primeira lapidação acima foram implementados após a auditoria original. Ainda precisam de uma nova rodada de testes automatizados e manuais; não são apresentados aqui como testados.
+Observação: as melhorias descritas nesta seção foram implementadas depois da auditoria original. Elas ainda precisam de uma nova rodada de testes automatizados e manuais; não são apresentadas aqui como testadas.
 - Fluxos ponta a ponta: cadastro, busca, código duplicado, exclusão/arquivamento/reativação, exportação, backup/restauração, entrada, scanner, saída, bloqueio de estoque insuficiente, inventário, alertas e relatórios.
 - Cenários de borda: código desconhecido, lista vazia, quantidade zero, remoção/limpeza e contagem manual pendente/sem diferença.
 - Ajuste de movimentação testado contra o saldo e o histórico.
 - Primeira lapidação: códigos de barras e códigos internos agora são comparados sem diferenciar maiúsculas/minúsculas e ignorando espaços nas pontas.
 - Datas de entrada/saída e datas exibidas no histórico passam por validação de calendário.
-- Restauração de backup valida a estrutura de produtos e movimentações antes de substituir os dados; se a gravação falhar, o estado anterior em memória é restaurado.
+- Restauração de backup valida IDs, campos numéricos, códigos duplicados, datas, referências e movimentações; limita arquivos a 25 MB e mantém os dados anteriores em memória se a gravação falhar.
+- Exportações CSV tratam campos que poderiam ser interpretados como fórmulas por planilhas.
+- Toasts não apagam notificações mais recentes quando temporizadores anteriores terminam.
+- Download de arquivos usa ciclo de vida explícito da URL temporária e tratamento de falha.
+- Interface: foco visível por teclado, cabeçalhos de tabela fixos durante rolagem, estados de foco e ajustes adicionais para telas estreitas e preferência por movimento reduzido.
+- Servidor local: validação da porta configurada, cabeçalhos de segurança adicionais e resposta controlada a conexões HTTP malformadas.
 - Layouts testados em 1024x768, 1440x900 e 390x844. Sem erro JavaScript nem rolagem horizontal nos testes. Na saída, em 1024x768, a página permanece dentro da tela e somente a lista grande rola internamente.
 
 Limites restantes
