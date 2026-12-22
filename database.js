@@ -24,7 +24,7 @@ function openDatabase(filePath = DB_PATH) {
 }
 
 function initializeSchema(db) {
-  db.exec(\`
+  db.exec(`
     CREATE TABLE IF NOT EXISTS schema_meta (
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
@@ -78,6 +78,19 @@ function initializeSchema(db) {
 
     CREATE TRIGGER IF NOT EXISTS movements_no_update
     BEFORE UPDATE ON movements
+    WHEN NOT (
+      OLD.product_id IS NOT NULL AND NEW.product_id IS NULL
+      AND OLD.id IS NEW.id
+      AND OLD.product_name IS NEW.product_name
+      AND OLD.internal_code_snapshot IS NEW.internal_code_snapshot
+      AND OLD.barcode_snapshot IS NEW.barcode_snapshot
+      AND OLD.type IS NEW.type
+      AND OLD.direction IS NEW.direction
+      AND OLD.quantity IS NEW.quantity
+      AND OLD.note IS NEW.note
+      AND OLD.occurred_at IS NEW.occurred_at
+      AND OLD.created_at IS NEW.created_at
+    )
     BEGIN
       SELECT RAISE(ABORT, 'Movimentações são imutáveis; registre um ajuste.');
     END;
@@ -89,7 +102,7 @@ function initializeSchema(db) {
     END;
 
     INSERT OR IGNORE INTO schema_meta(key, value) VALUES ('schema_version', '1');
-  \`);
+  `);
 }
 
 function transaction(db, callback) {
@@ -129,12 +142,12 @@ function now() {
 
 function insertMovement(db, product, options) {
   const qty = integer(options.quantity, 'Quantidade', 1);
-  db.prepare(\`
+  db.prepare(`
     INSERT INTO movements (
       id, product_id, product_name, internal_code_snapshot, barcode_snapshot,
       type, direction, quantity, note, occurred_at, created_at
     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-  \`).run(
+  `).run(
     randomUUID(), product.id, product.name, product.internal_code, product.barcode,
     options.type, options.direction, qty, String(options.note || '').trim() || null,
     options.occurredAt || now(), now()
@@ -154,12 +167,12 @@ function createProduct(db, input) {
   const timestamp = now();
 
   return transaction(db, () => {
-    db.prepare(\`
+    db.prepare(`
       INSERT INTO products (
         id, name, internal_code, barcode, stock, min_stock,
         sale_price_cents, archived, created_at, updated_at
       ) VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
-    \`).run(id, name, internalCode, barcode, stock, minStock, price, timestamp, timestamp);
+    `).run(id, name, internalCode, barcode, stock, minStock, price, timestamp, timestamp);
 
     const product = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
     if (stock > 0) {
@@ -229,25 +242,25 @@ function permanentlyDeleteProduct(db, productId) {
 function listProducts(db, options = {}) {
   const includeArchived = Boolean(options.includeArchived);
   const term = '%' + String(options.search || '').trim() + '%';
-  return db.prepare(\`
+  return db.prepare(`
     SELECT * FROM products
     WHERE (? = 1 OR archived = 0)
       AND (? = '%%' OR name LIKE ? COLLATE NOCASE
         OR COALESCE(internal_code, '') LIKE ? COLLATE NOCASE
         OR COALESCE(barcode, '') LIKE ? COLLATE NOCASE)
     ORDER BY name COLLATE NOCASE
-  \`).all(includeArchived ? 1 : 0, term, term, term, term);
+  `).all(includeArchived ? 1 : 0, term, term, term, term);
 }
 
 function listMovements(db, options = {}) {
   const limit = integer(options.limit == null ? 500 : options.limit, 'Limite', 1);
-  return db.prepare(\`
+  return db.prepare(`
     SELECT id, product_id, product_name, internal_code_snapshot, barcode_snapshot,
            type, direction, quantity, note, occurred_at, created_at
     FROM movements
     ORDER BY occurred_at DESC, created_at DESC
     LIMIT ?
-  \`).all(limit);
+  `).all(limit);
 }
 
 module.exports = {
