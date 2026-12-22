@@ -1,0 +1,11 @@
+{
+  "name": "Motopeças Display",
+  "short_name": "Motopeças",
+  "description": "Controle local de estoque",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#111820",
+  "theme_color": "#121a22",
+  "lang": "pt-BR"
+}
