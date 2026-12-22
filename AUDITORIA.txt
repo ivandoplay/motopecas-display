@@ -1,41 +1,55 @@
-AUDITORIA FUNCIONAL — Motopeças Display
+AUDITORIA TÉCNICA — REESTRUTURAÇÃO SQLITE
 
-Escopo verificado
-- Navegação e renderização das 7 áreas: Visão geral, Produtos, Saída, Entrada, Inventário, Estoque baixo e Relatórios.
-- Produtos: criar/editar, validar campos, impedir códigos duplicados, pesquisa, filtros Ativos/Arquivados/Todos, arquivar, reativar, apagar quando não há histórico e exportar catálogo CSV.
-- Saída: leitor/código digitado, repetição soma quantidade, editar quantidade/preço, remover/limpar item, confirmar saída, bloquear estoque insuficiente e ocultar/revelar valores.
-- Entrada: validar produto/quantidade, lançar saldo e data.
-- Inventário: contar por leitura ou informar quantidade manual, exigir contagem explícita, remover/limpar, confirmar diferenças e registrar ajustes no histórico.
-- Alertas e relatórios: limiares, filtros de período, totais, exportação CSV, backup/restauração e edição de movimentações.
-- Teste de operação do servidor local Node: resposta HTTP local em 127.0.0.1, página servida sem Electron.
+Estado desta branch
+- Branch de trabalho: refinamento/primeira-lapidação.
+- main permanece intacta.
+- O frontend foi reconstruído para consumir uma API local.
+- O servidor usa SQLite por meio do módulo nativo node:sqlite.
+- Banco principal: data/motopecas.sqlite.
+- Requisito: Node.js 22.13 ou superior.
 
-Correções feitas durante a auditoria
-- Ações de arquivar/apagar estavam escondidas na edição do produto; agora aparecem na linha. Produto com histórico é arquivado para preservar relatórios; produto sem histórico pode ser apagado permanentemente.
-- A contagem física havia sido combinada, mas estava ausente; agora existe a aba Inventário.
-- Contagens manuais sem valor podiam ser interpretadas como zero; agora ficam pendentes e impedem confirmação até informar a contagem.
-- Ajustes de auditoria apareciam com um botão Corrigir que não podia executá-los; agora são apresentados como registros de ajuste imutáveis.
-- Quantidade zero era aceita na lista de saída; agora é rejeitada e o valor anterior é restaurado.
-- A lista de produtos ganhou filtro de arquivados e exportação CSV.
+Implementado nesta rodada
+- Esquema SQLite com produtos, movimentações, snapshots históricos, índices e restrições.
+- Códigos internos e de barras opcionais, independentes e únicos sem diferenciar maiúsculas/minúsculas.
+- Quantidades inteiras, saldo não negativo e operações de estoque transacionais.
+- Entrada inicial automática no cadastro.
+- Entradas, saídas e ajustes manuais.
+- Inventário físico com cálculo automático da diferença.
+- Movimentações imutáveis por triggers do SQLite.
+- Arquivamento, reativação e exclusão definitiva de produto arquivado, mantendo o histórico desvinculado do cadastro.
+- API HTTP local, com acesso do computador e endereços IPv4 apresentados para uso na LAN.
+- Painel, cadastro/edição, entradas, saídas, inventário, alertas e histórico.
+- Pesquisa por nome, código interno e código de barras.
+- Migração inicial do localStorage antigo sem apagar o armazenamento antigo.
+- Backup manual, backup diário e backup antes de movimentações/ações importantes.
+- Restauração de arquivo SQLite com verificação de integridade e cópia de segurança do banco atual.
+- Exportação CSV de produtos e movimentações; importação CSV com prévia e decisão por conflito.
+- Inicialização pelo Iniciar.bat, validação da versão do Node e encerramento por Ctrl+C.
+- Layout responsivo e manifesto/service worker PWA básico.
+- Testes automatizados Node.js adicionados em test/database.test.js.
+- Workflow GitHub Actions adicionado para executar npm test e npm run check.
 
-Testes executados com Playwright
+Verificações feitas nesta rodada
+- Sintaxe JavaScript de database.js, server.js, sw.js e script da interface validada por análise de parser JavaScript.
+- package.json validado como JSON.
+- Não foi executado Node.js real contra SQLite nesta sessão.
+- A suíte test/database.test.js foi criada, mas ainda não foi executada nesta sessão.
+- Nenhuma execução de GitHub Actions foi retornada para os commits consultados.
+- Portanto, não declarar a integração SQLite, a migração ou os fluxos HTTP como runtime-testados até a execução da suíte e dos testes de navegador.
 
-Observação: as melhorias descritas nesta seção foram implementadas depois da auditoria original. Elas ainda precisam de uma nova rodada de testes automatizados e manuais; não são apresentadas aqui como testadas.
-Verificações adicionais realizadas nesta rodada: sintaxe JavaScript do app e do servidor validada; testes isolados dos validadores de data, normalização de códigos, proteção de CSV, validação de backup e rollback após falha de gravação passaram. Isso não substitui os testes completos no navegador e com o leitor físico.
-- Fluxos ponta a ponta: cadastro, busca, código duplicado, exclusão/arquivamento/reativação, exportação, backup/restauração, entrada, scanner, saída, bloqueio de estoque insuficiente, inventário, alertas e relatórios.
-- Cenários de borda: código desconhecido, lista vazia, quantidade zero, remoção/limpeza e contagem manual pendente/sem diferença.
-- Ajuste de movimentação testado contra o saldo e o histórico.
-- Primeira lapidação: códigos de barras e códigos internos agora são comparados sem diferenciar maiúsculas/minúsculas e ignorando espaços nas pontas.
-- Datas de entrada/saída e datas exibidas no histórico passam por validação de calendário.
-- Restauração de backup valida IDs, campos numéricos, códigos duplicados, datas, referências e movimentações; limita arquivos a 25 MB e mantém os dados anteriores em memória se a gravação falhar.
-- Exportações CSV tratam campos que poderiam ser interpretados como fórmulas por planilhas.
-- Toasts não apagam notificações mais recentes quando temporizadores anteriores terminam.
-- Falhas ao persistir dados agora restauram o último estado salvo e interrompem a operação, evitando apresentar uma alteração não gravada como concluída.
-- Download de arquivos usa ciclo de vida explícito da URL temporária e tratamento de falha.
-- Interface: foco visível por teclado, cabeçalhos de tabela fixos durante rolagem, estados de foco e ajustes adicionais para telas estreitas e preferência por movimento reduzido.
-- Servidor local: validação da porta configurada, cabeçalhos de segurança adicionais e resposta controlada a conexões HTTP malformadas.
-- Layouts testados em 1024x768, 1440x900 e 390x844. Sem erro JavaScript nem rolagem horizontal nos testes. Na saída, em 1024x768, a página permanece dentro da tela e somente a lista grande rola internamente.
+Pendências conhecidas
+- Importação/exportação Excel (.xlsx).
+- Testes reais da API, concorrência, restauração e backup no Windows.
+- Teste da migração com cópia real do localStorage da versão anterior.
+- Filtros avançados de período/tipo no histórico e alternância tabela/cards.
+- Revisão final da instalação PWA em dispositivos móveis; HTTP por IP local tem limitações de contexto seguro.
+- Configuração e validação do Firewall do Windows para permitir somente rede privada.
+- Verificação da compatibilidade do encerramento quando a janela do terminal é fechada diretamente.
+- Revisão de interface e acessibilidade em dispositivos reais.
 
-Limites restantes
-- Não substitui um teste manual no computador da oficina com o leitor físico e navegador/idioma reais.
-- Os dados desta versão do navegador ficam no armazenamento local do navegador em http://127.0.0.1:4173; use sempre o mesmo navegador/endereço e faça backups.
-- Emissão fiscal não faz parte do escopo.
+Segurança e operação
+- O servidor escuta em interfaces de rede para permitir o acesso pelo celular. Use apenas em rede privada confiável.
+- Não configure port forwarding nem exponha a porta à internet.
+- O sistema não tem autenticação nesta versão, conforme escopo de usuário único; qualquer pessoa com acesso à LAN e à porta pode interagir com o estoque.
+- Mantenha data/ e backups/ fora do Git.
+- Não copiar o arquivo SQLite enquanto o servidor estiver gravando; use o recurso de backup.
