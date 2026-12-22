@@ -145,8 +145,8 @@ function permanentlyDeleteProduct(db,id) {
 }
 function listProducts(db,o={}) {
   const clauses=[],args=[];
-  if(!o.includeArchived) clauses.push('archived=0');
   if(o.archivedOnly) clauses.push('archived=1');
+  else if(!o.includeArchived) clauses.push('archived=0');
   if(o.search){clauses.push("(name LIKE ? COLLATE NOCASE OR COALESCE(internal_code,'') LIKE ? COLLATE NOCASE OR COALESCE(barcode,'') LIKE ? COLLATE NOCASE)");const q='%'+String(o.search).trim()+'%';args.push(q,q,q);}
   if(o.lowOnly) clauses.push('stock<=min_stock');
   if(o.zeroOnly) clauses.push('stock=0');
