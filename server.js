@@ -164,6 +164,14 @@ async function api(req,res,url) {
           report.movementsImported++;
         } catch {report.movementsSkipped++;}
       }
+      for(const p of db.prepare('SELECT * FROM products').all()) {
+        const count=db.prepare('SELECT COUNT(*) AS total FROM movements WHERE product_id=?').get(p.id).total;
+        if(count===0&&p.stock>0) {
+          const stamp=new Date().toISOString();
+          db.prepare('INSERT INTO movements(id,product_id,product_name,internal_code_snapshot,barcode_snapshot,type,direction,quantity,note,occurred_at,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
+            .run(require('node:crypto').randomUUID(),p.id,p.name,p.internal_code,p.barcode,'entrada','entrada',p.stock,'Saldo importado sem histórico anterior',stamp,stamp);
+        }
+      }
       db.exec('COMMIT');
     } catch(e){db.exec('ROLLBACK');throw e;}
     return json(res,200,{ok:true,data:report});
